@@ -27,6 +27,16 @@ Open `http://127.0.0.1:5000`.
 
 Copy `.env.example` to `.env` and set `SECRET_KEY` before deployment.
 
+## Deploy to Render
+
+The included `render.yaml` configures a paid Render web service with a 1 GB persistent disk. The app stores its SQLite database, uploads, cleaned files, and reports under `/var/data`, so they survive restarts and deploys.
+
+1. In Render, create a Blueprint from this GitHub repository.
+2. Review the service and disk costs shown by Render before confirming.
+3. Keep the service public only for non-sensitive demo data: this app does not currently require users to sign in, so visitors share the same datasets.
+
+Render's web-service and disk charges apply; see [Render pricing](https://render.com/pricing). A generated `SECRET_KEY` is configured by the Blueprint.
+
 ## Quality Score
 
 The score starts from completeness (missing-cell percentage) and applies penalties for duplicate rows, empty strings, and constant columns:
