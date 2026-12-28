@@ -22,23 +22,23 @@ from services import (
 )
 
 
-BASE_DIR = Path(__file__).resolve().parent
-UPLOAD_FOLDER = BASE_DIR / "uploads"
-CLEANED_FOLDER = BASE_DIR / "cleaned"
-REPORT_FOLDER = BASE_DIR / "reports"
-for folder in (UPLOAD_FOLDER, CLEANED_FOLDER, REPORT_FOLDER):
+BASE_DIR = Path(__file__).resolve().parent DATA_DIR = Path(os.getenv("DATAPULSE_DATA_DIR", str(BASE_DIR))).expanduser()
+UPLOAD_FOLDER = DATA_DIR / "uploads"
+CLEANED_FOLDER = DATA_DIR / "cleaned"
+REPORT_FOLDER = DATA_DIR / "reports"
+INSTANCE_FOLDER = DATA_DIR / "instance" for folder in (UPLOAD_FOLDER, CLEANED_FOLDER, REPORT_FOLDER, INSTANCE_FOLDER):
     folder.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-    "DATABASE_URL", f"sqlite:///{BASE_DIR / 'instance' / 'datapulse.db'}"
+    "DATABASE_URL", f"sqlite:///{INSTANCE_FOLDER / 'datapulse.db'}"
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_UPLOAD_MB", "25")) * 1024 * 1024
 app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
 
-(BASE_DIR / "instance").mkdir(parents=True, exist_ok=True)
+
 
 db = SQLAlchemy(app)
 csrf = CSRFProtect(app)
