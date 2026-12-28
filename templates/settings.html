@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Settings | DataPulse{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Preferences</p><h1>Settings</h1><p>Configure the DataPulse workspace.</p></div></div>
+<section class="card settings-card"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2>Appearance</h2><label class="field-label">Theme<select name="theme"><option value="light" {{ 'selected' if theme=='light' }}>Light</option><option value="dark" {{ 'selected' if theme=='dark' }}>Dark</option></select></label><button class="btn btn-primary" type="submit">Save Preferences</button></form></section>
+{% endblock %}

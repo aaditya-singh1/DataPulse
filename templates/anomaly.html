@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Anomaly Detection | DataPulse{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Machine Learning</p><h1>Anomaly Detection</h1><p>{{ dataset.original_name }} — Isolation Forest</p></div></div>
+<section class="anomaly-layout">
+<form class="card options-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2>Model Configuration</h2>{% for column in numeric_columns %}<label><input type="checkbox" name="columns" value="{{ column }}" {{ 'checked' if column in selected }}> {{ column }}</label>{% else %}<p>No numeric columns are available.</p>{% endfor %}<label class="field-label">Expected anomaly rate<select name="contamination"><option value="0.05">5%</option><option value="0.10">10%</option><option value="0.15">15%</option></select></label><button class="btn btn-primary btn-wide" type="submit">Run Isolation Forest</button></form>
+<div class="card anomaly-results"><h2>Detection Summary</h2>{% if error %}<div class="alert alert-warning">{{ error }}</div>{% else %}<div class="anomaly-stat"><strong>{{ anomaly_count }}</strong><span>anomalous records · {{ anomaly_percentage }}%</span></div>{% if filename %}<a class="btn" href="{{ url_for('download_cleaned', filename=filename) }}"><i class="fa-solid fa-download"></i> Export Results</a>{% endif %}{% endif %}<p class="note">Rule-based quality checks and Isolation Forest anomaly detection are separate analyses.</p></div>
+</section>
+{% if anomaly_records %}<section class="card"><div class="card-header"><div><h2>Flagged Records</h2><p>First 50 anomalies</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Index</th>{% for column in anomaly_columns[:8] %}<th>{{ column }}</th>{% endfor %}<th>Score</th></tr></thead><tbody>{% for record in anomaly_records %}<tr><td>{{ loop.index }}</td>{% for column in anomaly_columns[:8] %}<td>{{ record[column] if record[column] is not none else '—' }}</td>{% endfor %}<td>{{ '%.4f'|format(record.anomaly_score) }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

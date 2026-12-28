@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Cleaning Complete | DataPulse{% endblock %}
+{% block content %}
+<div class="clean-page">
+    <div class="clean-hero">
+        <div>
+            <div class="success-kicker"><span><i class="fa-solid fa-check"></i></span>Cleaning complete</div>
+            <h1>Before &amp; After Comparison</h1>
+            <p>{{ dataset.original_name }} <span class="dot-separator"></span> {{ '{:,}'.format(after.total_rows) }} rows <span class="dot-separator"></span> {{ after.total_columns }} columns</p>
+        </div>
+        <a class="btn btn-primary clean-back" href="{{ url_for('cleaning', dataset_id=dataset.id) }}"><i class="fa-solid fa-arrow-left"></i> Back to cleaning</a>
+    </div>
+
+    <section class="clean-metrics" aria-label="Cleaning improvements">
+        <article class="clean-metric">
+            <div class="clean-metric-head"><span class="clean-metric-icon blue"><i class="fa-solid fa-table-cells"></i></span><span class="change-badge neutral">Rows</span></div>
+            <span class="clean-metric-label">Total Rows</span>
+            <div class="clean-values"><span>{{ '{:,}'.format(before.total_rows) }}</span><i class="fa-solid fa-arrow-right"></i><strong>{{ '{:,}'.format(after.total_rows) }}</strong></div>
+            {% set row_change = before.total_rows - after.total_rows %}
+            <div class="improvement {{ 'positive' if row_change >= 0 else 'muted-change' }}"><i class="fa-solid {{ 'fa-arrow-down' if row_change >= 0 else 'fa-arrow-right' }}"></i>{{ '{:,}'.format(row_change|abs) }} {{ 'removed' if row_change > 0 else ('retained' if row_change == 0 else 'change') }}</div>
+        </article>
+
+        <article class="clean-metric">
+            <div class="clean-metric-head"><span class="clean-metric-icon amber"><i class="fa-solid fa-circle-question"></i></span><span class="change-badge success">Resolved</span></div>
+            <span class="clean-metric-label">Missing Values</span>
+            <div class="clean-values"><span>{{ '{:,}'.format(before.missing_values) }}</span><i class="fa-solid fa-arrow-right"></i><strong>{{ '{:,}'.format(after.missing_values) }}</strong></div>
+            {% set missing_change = before.missing_values - after.missing_values %}
+            <div class="improvement {{ 'positive' if missing_change >= 0 else 'negative' }}"><i class="fa-solid {{ 'fa-arrow-down' if missing_change >= 0 else 'fa-arrow-up' }}"></i>{{ '{:,}'.format(missing_change|abs) }} {{ 'resolved' if missing_change >= 0 else 'added' }}</div>
+        </article>
+
+        <article class="clean-metric">
+            <div class="clean-metric-head"><span class="clean-metric-icon rose"><i class="fa-solid fa-clone"></i></span><span class="change-badge success">Resolved</span></div>
+            <span class="clean-metric-label">Duplicate Rows</span>
+            <div class="clean-values"><span>{{ '{:,}'.format(before.duplicate_rows) }}</span><i class="fa-solid fa-arrow-right"></i><strong>{{ '{:,}'.format(after.duplicate_rows) }}</strong></div>
+            {% set duplicate_change = before.duplicate_rows - after.duplicate_rows %}
+            <div class="improvement {{ 'positive' if duplicate_change >= 0 else 'negative' }}"><i class="fa-solid {{ 'fa-arrow-down' if duplicate_change >= 0 else 'fa-arrow-up' }}"></i>{{ '{:,}'.format(duplicate_change|abs) }} {{ 'removed' if duplicate_change >= 0 else 'added' }}</div>
+        </article>
+
+        <article class="clean-metric">
+            <div class="clean-metric-head"><span class="clean-metric-icon green"><i class="fa-solid fa-chart-line"></i></span><span class="change-badge success">Improved</span></div>
+            <span class="clean-metric-label">Data Quality Score</span>
+            <div class="clean-values quality-values"><span>{{ '%.2f'|format(before.quality_score) }}</span><i class="fa-solid fa-arrow-right"></i><strong>{{ '%.2f'|format(after.quality_score) }}</strong></div>
+            {% set quality_change = after.quality_score - before.quality_score %}
+            <div class="improvement {{ 'positive' if quality_change >= 0 else 'negative' }}"><i class="fa-solid {{ 'fa-arrow-up' if quality_change >= 0 else 'fa-arrow-down' }}"></i>{{ '+{:.2f}'.format(quality_change) if quality_change >= 0 else '{:.2f}'.format(quality_change) }} points</div>
+        </article>
+    </section>
+
+    <section class="clean-insights">
+        <div class="card clean-chart-card">
+            <div class="card-header"><div><h2>Before vs After</h2><p>Key quality indicators</p></div><span class="chart-legend"><i></i> Before <b></b> After</span></div>
+            <div class="quality-chart-wrap"><canvas id="qualityComparisonChart"></canvas></div>
+        </div>
+        <aside class="card download-card">
+            <div class="download-status"><span><i class="fa-solid fa-check"></i></span><div><strong>Dataset ready</strong><small>Cleaned successfully</small></div></div>
+            <div class="file-preview"><div class="file-icon"><i class="fa-solid fa-file-csv"></i></div><div><strong>{{ history.cleaned_name }}</strong><span>{{ '{:.1f}'.format(cleaned_file_size / 1024) }} KB <b>&bull;</b> CSV</span></div></div>
+            <dl class="download-meta"><div><dt>Rows</dt><dd>{{ '{:,}'.format(after.total_rows) }}</dd></div><div><dt>Columns</dt><dd>{{ after.total_columns }}</dd></div><div><dt>Quality</dt><dd>{{ '%.2f'|format(after.quality_score) }}</dd></div></dl>
+            <a id="cleanDownloadButton" class="btn btn-primary btn-wide clean-download" href="{{ url_for('download_cleaned', filename=history.cleaned_name) }}" download><i class="fa-solid fa-download"></i> Download cleaned CSV</a>
+        </aside>
+    </section>
+
+    <section class="clean-detail-grid">
+        <div class="card reduction-card">
+            <div class="card-header"><div><h2>Data quality reductions</h2><p>Issues removed during processing</p></div></div>
+            <div class="mini-chart-grid">
+                <div class="mini-chart"><div class="mini-chart-title"><span>Missing values</span><strong>{{ '{:,}'.format(before.missing_values) }} <i class="fa-solid fa-arrow-right"></i> {{ '{:,}'.format(after.missing_values) }}</strong></div><canvas id="missingComparisonChart"></canvas></div>
+                <div class="mini-chart"><div class="mini-chart-title"><span>Duplicate records</span><strong>{{ '{:,}'.format(before.duplicate_rows) }} <i class="fa-solid fa-arrow-right"></i> {{ '{:,}'.format(after.duplicate_rows) }}</strong></div><canvas id="duplicateComparisonChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="card operations-card">
+            <div class="card-header"><div><h2>Cleaning summary</h2><p>{{ applied|length }} operation{% if applied|length != 1 %}s{% endif %} applied</p></div></div>
+            <div class="operation-list">
+                {% for operation in applied %}
+                <div class="operation-item">
+                    <span class="operation-check"><i class="fa-solid fa-check"></i></span>
+                    <div><strong>{{ operation }}</strong><small>Applied successfully</small></div>
+                </div>
+                {% else %}
+                <div class="operation-item"><span class="operation-check neutral-check"><i class="fa-solid fa-minus"></i></span><div><strong>No operations changed data</strong><small>The dataset was already in the selected state</small></div></div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</div>
+
+<div id="downloadToast" class="download-toast" role="status" aria-live="polite"><span><i class="fa-solid fa-check"></i></span><div><strong>Download started</strong><small>Your cleaned CSV is downloading</small></div><button type="button" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button></div>
+
+<script>
+window.cleaningComparison = {
+    qualityBefore: {{ before.quality_score }},
+    qualityAfter: {{ after.quality_score }},
+    missingBefore: {{ before.missing_values }},
+    missingAfter: {{ after.missing_values }},
+    duplicateBefore: {{ before.duplicate_rows }},
+    duplicateAfter: {{ after.duplicate_rows }}
+};
+</script>
+{% endblock %}

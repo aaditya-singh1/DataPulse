@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Data Quality | DataPulse{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Analysis</p><h1>Data Quality</h1><p>{{ dataset.original_name }}</p></div><a class="btn btn-primary" href="{{ url_for('cleaning', dataset_id=dataset.id) }}">Open Cleaning</a></div>
+<section class="quality-summary"><div class="card score-card"><div class="score-ring" style="--score: {{ analysis.quality_score }}"><strong>{{ analysis.quality_score }}</strong><span>/100</span></div><div><h2>Overall Quality</h2><p>Completeness 60% · duplicate penalty 20% · empty-cell penalty 10% · constant-column penalty 10%.</p></div></div></section>
+<section class="card"><div class="card-header"><div><h2>Column Quality Results</h2><p>{{ analysis.total_rows }} total values per column</p></div></div><div class="table-wrap"><table><thead><tr><th>Column</th><th>Data Type</th><th>Missing</th><th>Unique</th><th>Outliers</th><th>Status</th></tr></thead><tbody>{% for column in analysis.column_results %}<tr><td><strong>{{ column.name }}</strong>{% if column.high_cardinality %}<small>High cardinality</small>{% endif %}</td><td>{{ column.dtype }}</td><td>{{ column.missing }} <span class="muted">({{ column.missing_pct }}%)</span></td><td>{{ column.unique }}</td><td>{{ column.outliers }}</td><td><span class="status {{ column.status|lower|replace(' ', '-') }}">{{ column.status }}</span></td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

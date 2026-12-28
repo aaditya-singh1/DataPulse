@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | DataPulse{% endblock %}
+{% block content %}
+<div class="dash-welcome">
+    <div>
+        <div class="dash-greeting">Welcome back <span class="greeting-wave">✦</span></div>
+        <h1>Your data, at a glance.</h1>
+        <p>Monitor dataset health, track quality, and keep your data ready for analysis.</p>
+    </div>
+    <a class="btn btn-primary dash-upload" href="{{ url_for('upload') }}"><i class="fa-solid fa-arrow-up-from-bracket"></i> Upload dataset</a>
+</div>
+
+<section class="dash-stats" aria-label="Data quality metrics">
+    <article class="dash-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-blue"><i class="fa-solid fa-database"></i></span><span class="stat-caption">Workspace</span></div>
+        <div class="dash-stat-value">{{ '{:,}'.format(total_datasets) }}</div><div class="dash-stat-label">Total datasets</div>
+        <div class="dash-stat-foot"><i class="fa-solid fa-layer-group"></i> Across all file types</div>
+    </article>
+    <article class="dash-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-violet"><i class="fa-solid fa-bars-staggered"></i></span><span class="stat-caption">Volume</span></div>
+        <div class="dash-stat-value">{{ '{:,}'.format(total_rows) }}</div><div class="dash-stat-label">Total rows processed</div>
+        <div class="dash-stat-foot"><i class="fa-solid fa-database"></i> Records monitored</div>
+    </article>
+    <article class="dash-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-amber"><i class="fa-solid fa-circle-exclamation"></i></span><span class="stat-caption">Data issues</span></div>
+        <div class="dash-stat-value">{{ '{:,}'.format(missing_values) }}</div><div class="dash-stat-label">Missing values</div>
+        <div class="dash-stat-foot"><i class="fa-solid fa-magnifying-glass"></i> Detected in uploaded data</div>
+    </article>
+    <article class="dash-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-rose"><i class="fa-solid fa-copy"></i></span><span class="stat-caption">Data issues</span></div>
+        <div class="dash-stat-value">{{ '{:,}'.format(duplicate_rows) }}</div><div class="dash-stat-label">Duplicate records</div>
+        <div class="dash-stat-foot"><i class="fa-solid fa-arrow-rotate-right"></i> Detected in uploaded data</div>
+    </article>
+    <article class="dash-stat quality-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-green"><i class="fa-solid fa-shield-heart"></i></span><span class="stat-caption">Workspace average</span></div>
+        <div class="dash-stat-value">{{ '%.1f'|format(quality_score) }}<small>/100</small></div><div class="dash-stat-label">Overall data quality</div>
+        <div class="dash-quality-track"><span style="width: {{ quality_score }}%"></span></div>
+    </article>
+    <article class="dash-stat">
+        <div class="dash-stat-top"><span class="dash-stat-icon stat-cyan"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span class="stat-caption">Cleaning history</span></div>
+        <div class="dash-stat-value">{{ '{:,}'.format(cleaning_operation_count) }}</div><div class="dash-stat-label">Cleaning operations</div>
+        <div class="dash-stat-foot"><i class="fa-solid fa-clock-rotate-left"></i> Recorded completed operations</div>
+    </article>
+</section>
+
+<section class="dash-chart-grid">
+    <article class="card dash-chart-card quality-trend-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Quality monitoring</div><h2>Quality overview</h2><p>Average quality score by upload date</p></div><a href="{{ url_for('reports') }}" class="subtle-link">View reports <i class="fa-solid fa-arrow-right"></i></a></div>
+        {% if quality_trend.labels %}
+        <div class="dash-chart-area"><canvas id="qualityTrendChart" aria-label="Quality score trend"></canvas></div>
+        {% else %}
+        <div class="dash-chart-empty"><span><i class="fa-solid fa-chart-line"></i></span><strong>Quality trends appear here</strong><p>Upload a dataset to start monitoring quality.</p><a href="{{ url_for('upload') }}">Upload your first dataset <i class="fa-solid fa-arrow-right"></i></a></div>
+        {% endif %}
+    </article>
+    <article class="card dash-chart-card quality-distribution-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Health snapshot</div><h2>Quality distribution</h2><p>Datasets by score band</p></div></div>
+        {% if total_datasets %}
+        <div class="distribution-area"><canvas id="qualityDistributionChart" aria-label="Quality distribution"></canvas></div>
+        <div class="distribution-legend"><span><i class="legend-healthy"></i>Healthy <b>{{ quality_distribution.healthy }}</b></span><span><i class="legend-attention"></i>Review <b>{{ quality_distribution.attention }}</b></span><span><i class="legend-critical"></i>Critical <b>{{ quality_distribution.critical }}</b></span></div>
+        {% else %}
+        <div class="dash-chart-empty compact-empty"><span><i class="fa-solid fa-chart-pie"></i></span><strong>No data to summarize</strong><p>Upload datasets to see distribution.</p></div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="dash-chart-grid secondary-charts">
+    <article class="card dash-chart-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Completeness</div><h2>Missing values</h2><p>By most recently uploaded dataset</p></div></div>
+        {% if missing_analysis.labels %}
+        <div class="small-chart-area"><canvas id="missingAnalysisChart" aria-label="Missing values by dataset"></canvas></div>
+        {% else %}
+        <div class="dash-chart-empty compact-empty"><span><i class="fa-solid fa-magnifying-glass-chart"></i></span><strong>No dataset analysis yet</strong><p>Missing-value analysis will appear after upload.</p></div>
+        {% endif %}
+    </article>
+    <article class="card dash-chart-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Workspace mix</div><h2>Dataset distribution</h2><p>Uploaded files by format</p></div></div>
+        {% if dataset_distribution.labels %}
+        <div class="format-chart-area"><canvas id="datasetDistributionChart" aria-label="Dataset distribution by file format"></canvas></div>
+        {% else %}
+        <div class="dash-chart-empty compact-empty"><span><i class="fa-solid fa-file-circle-plus"></i></span><strong>Your file mix will show here</strong><p>Upload a CSV or Excel dataset to begin.</p></div>
+        {% endif %}
+    </article>
+    <article class="card dash-chart-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Workspace activity</div><h2>Recent activity</h2><p>Uploads and completed cleaning operations</p></div></div>
+        {% if activity_trend.labels %}
+        <div class="small-chart-area"><canvas id="activityChart" aria-label="Recent uploads and cleaning operations"></canvas></div>
+        {% else %}
+        <div class="dash-chart-empty compact-empty"><span><i class="fa-regular fa-calendar"></i></span><strong>No activity history yet</strong><p>Dataset uploads and completed cleaning will appear here.</p></div>
+        {% endif %}
+    </article>
+    <article class="card dash-chart-card">
+        <div class="dash-card-heading"><div><div class="section-eyebrow">Machine learning</div><h2>Anomaly summary</h2><p>Isolation Forest detection runs</p></div><a href="{{ url_for('reports') }}" class="subtle-link">History <i class="fa-solid fa-arrow-right"></i></a></div>
+        {% if anomaly_summary.run_count %}
+        <div class="small-chart-area"><canvas id="anomalySummaryChart" aria-label="Anomalies detected by dataset"></canvas></div>
+        <div class="chart-footnote">{{ anomaly_summary.run_count }} recent detection run{% if anomaly_summary.run_count != 1 %}s{% endif %}</div>
+        {% else %}
+        <div class="dash-chart-empty compact-empty"><span><i class="fa-solid fa-wand-magic-sparkles"></i></span><strong>No anomaly runs yet</strong><p>Run Isolation Forest on a dataset to see results.</p>{% if datasets %}<a href="{{ url_for('anomalies', dataset_id=datasets[0].id) }}">Detect anomalies <i class="fa-solid fa-arrow-right"></i></a>{% endif %}</div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="card recent-datasets-card">
+    <div class="dash-card-heading recent-heading"><div><div class="section-eyebrow">Your workspace</div><h2>Recent datasets</h2><p>Explore and manage the latest uploads</p></div><div class="recent-actions"><label class="dataset-search"><i class="fa-solid fa-magnifying-glass"></i><input id="datasetSearch" type="search" placeholder="Search datasets" aria-label="Search datasets"></label><a href="{{ url_for('upload') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add dataset</a></div></div>
+    <div class="table-wrap">
+        <table class="dataset-table" id="datasetTable">
+            <thead><tr>
+                <th><button type="button" class="sort-button" data-sort="name">Dataset name <i class="fa-solid fa-sort"></i></button></th>
+                <th><button type="button" class="sort-button" data-sort="date">Upload date <i class="fa-solid fa-sort"></i></button></th>
+                <th><button type="button" class="sort-button" data-sort="rows">Rows <i class="fa-solid fa-sort"></i></button></th>
+                <th><button type="button" class="sort-button" data-sort="columns">Columns <i class="fa-solid fa-sort"></i></button></th>
+                <th><button type="button" class="sort-button" data-sort="quality">Quality score <i class="fa-solid fa-sort"></i></button></th>
+                <th>Status</th><th><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody id="datasetTableBody">
+            {% for item in datasets %}
+                {% if item.quality_score >= 80 %}{% set health = 'Healthy' %}{% set health_class = 'healthy' %}
+                {% elif item.quality_score >= 60 %}{% set health = 'Review' %}{% set health_class = 'review' %}
+                {% else %}{% set health = 'Critical' %}{% set health_class = 'critical' %}{% endif %}
+                <tr data-name="{{ item.original_name|lower }}" data-date="{{ item.uploaded_at.strftime('%Y%m%d%H%M%S') }}" data-rows="{{ item.row_count }}" data-columns="{{ item.column_count }}" data-quality="{{ item.quality_score }}">
+                    <td><a class="dataset-name-cell" href="{{ url_for('explorer', dataset_id=item.id) }}"><span class="dataset-file-icon"><i class="fa-solid fa-file-csv"></i></span><span><strong>{{ item.original_name }}</strong><small>{{ item.file_type }} <b>·</b> {{ (item.file_size / 1024)|round(1) }} KB</small></span></a></td>
+                    <td class="table-muted">{{ item.uploaded_at.strftime('%b %d, %Y') }}<small>{{ item.uploaded_at.strftime('%H:%M') }}</small></td>
+                    <td>{{ '{:,}'.format(item.row_count) }}</td><td>{{ '{:,}'.format(item.column_count) }}</td>
+                    <td><div class="table-quality"><span>{{ '%.1f'|format(item.quality_score) }}</span><div class="quality-mini-track"><i style="width:{{ item.quality_score }}%"></i></div></div></td>
+                    <td><span class="dataset-status {{ health_class }}"><i></i>{{ health }}</span></td>
+                    <td>
+                        <details class="dataset-actions">
+                            <summary aria-label="Actions for {{ item.original_name }}" title="Dataset actions"><i class="fa-solid fa-ellipsis"></i></summary>
+                            <div class="dataset-action-menu">
+                                <a href="{{ url_for('explorer', dataset_id=item.id) }}"><i class="fa-solid fa-table"></i> Explore data</a>
+                                <a href="{{ url_for('quality', dataset_id=item.id) }}"><i class="fa-solid fa-shield-halved"></i> View quality</a>
+                                <a href="{{ url_for('cleaning', dataset_id=item.id) }}"><i class="fa-solid fa-broom"></i> Clean dataset</a>
+                                <a href="{{ url_for('anomalies', dataset_id=item.id) }}"><i class="fa-solid fa-chart-line"></i> Detect anomalies</a>
+                                <a href="{{ url_for('report_pdf', dataset_id=item.id) }}"><i class="fa-solid fa-file-pdf"></i> Download report</a>
+                            </div>
+                        </details>
+                    </td>
+                </tr>
+            {% else %}
+                <tr class="empty-datasets"><td colspan="7"><div class="table-empty-state"><span><i class="fa-solid fa-cloud-arrow-up"></i></span><strong>No datasets yet</strong><p>Upload a dataset to start monitoring its quality.</p><a class="btn btn-primary btn-sm" href="{{ url_for('upload') }}">Upload dataset</a></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if datasets %}
+    <div class="table-pagination"><span id="tablePageInfo">Showing <b></b> datasets</span><div><button id="tablePrev" type="button" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></button><button id="tableNext" type="button" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+    {% endif %}
+</section>
+
+<section class="quick-actions-section">
+    <div class="quick-actions-heading"><div><div class="section-eyebrow">Get things done</div><h2>Quick actions</h2></div></div>
+    <div class="quick-actions-grid">
+        <a class="quick-action" href="{{ url_for('upload') }}"><span class="quick-action-icon qa-blue"><i class="fa-solid fa-cloud-arrow-up"></i></span><span><strong>Upload dataset</strong><small>Bring in a new file</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        {% if datasets %}
+        <a class="quick-action" href="{{ url_for('explorer', dataset_id=datasets[0].id) }}"><span class="quick-action-icon qa-cyan"><i class="fa-solid fa-table"></i></span><span><strong>Explore data</strong><small>Search and inspect rows</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('quality', dataset_id=datasets[0].id) }}"><span class="quick-action-icon qa-violet"><i class="fa-solid fa-shield-halved"></i></span><span><strong>Check quality</strong><small>Review column health</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('cleaning', dataset_id=datasets[0].id) }}"><span class="quick-action-icon qa-green"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span><strong>Clean dataset</strong><small>Preview and fix issues</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('anomalies', dataset_id=datasets[0].id) }}"><span class="quick-action-icon qa-amber"><i class="fa-solid fa-chart-line"></i></span><span><strong>Detect anomalies</strong><small>Run Isolation Forest</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        {% else %}
+        <a class="quick-action" href="{{ url_for('upload') }}"><span class="quick-action-icon qa-cyan"><i class="fa-solid fa-table"></i></span><span><strong>Explore data</strong><small>Upload a dataset first</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('upload') }}"><span class="quick-action-icon qa-violet"><i class="fa-solid fa-shield-halved"></i></span><span><strong>Check quality</strong><small>Upload a dataset first</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('upload') }}"><span class="quick-action-icon qa-green"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span><strong>Clean dataset</strong><small>Upload a dataset first</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        <a class="quick-action" href="{{ url_for('upload') }}"><span class="quick-action-icon qa-amber"><i class="fa-solid fa-chart-line"></i></span><span><strong>Detect anomalies</strong><small>Upload a dataset first</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+        {% endif %}
+        <a class="quick-action" href="{{ url_for('reports') }}"><span class="quick-action-icon qa-slate"><i class="fa-solid fa-file-lines"></i></span><span><strong>Generate report</strong><small>Download a PDF summary</small></span><i class="fa-solid fa-arrow-right action-arrow"></i></a>
+    </div>
+</section>
+
+<script>
+window.dashboardData = {{ {
+    'qualityTrend': quality_trend,
+    'qualityDistribution': quality_distribution,
+    'missingAnalysis': missing_analysis,
+    'datasetDistribution': dataset_distribution,
+    'activityTrend': activity_trend,
+    'anomalySummary': anomaly_summary
+}|tojson }};
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Data Cleaning | DataPulse{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Cleaning Engine</p><h1>Clean Dataset</h1><p>{{ dataset.original_name }} — preview before saving</p></div></div>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<section class="cleaning-layout">
+<div class="card options-card"><h2>Cleaning Operations</h2>
+<label><input type="checkbox" name="operations" value="remove_duplicates" checked> Remove duplicate rows</label>
+<label><input type="checkbox" name="operations" value="fill_numeric" checked> Fill missing numeric values</label>
+<select name="numeric_method"><option value="median">Median</option><option value="mean">Mean</option></select>
+<label><input type="checkbox" name="operations" value="fill_categorical" checked> Fill missing categorical values</label>
+<select name="categorical_fill"><option value="__mode__">Mode</option><option value="Unknown">Specified: Unknown</option></select>
+<label><input type="checkbox" name="operations" value="remove_empty_rows" checked> Remove fully empty rows</label>
+<label><input type="checkbox" name="operations" value="remove_empty_columns" checked> Remove fully empty columns</label>
+<label><input type="checkbox" name="operations" value="trim_whitespace" checked> Trim whitespace</label>
+<label><input type="checkbox" name="operations" value="normalize_text"> Normalize text values</label>
+<label><input type="checkbox" name="operations" value="standardize_names"> Standardize column names</label>
+<label><input type="checkbox" name="operations" value="convert_types"> Convert safe numeric/date types</label>
+<button class="btn btn-primary btn-wide" type="submit">Apply and Save Cleaned Dataset</button>
+</div>
+<div class="cleaning-preview">
+<div class="comparison-grid"><div class="card compact"><span>Original rows</span><strong>{{ before.total_rows }}</strong></div><div class="card compact"><span>Missing values</span><strong>{{ before.missing_values }}</strong></div><div class="card compact"><span>Duplicates</span><strong>{{ before.duplicate_rows }}</strong></div><div class="card compact"><span>Preview quality</span><strong>{{ after.quality_score }}/100</strong></div></div>
+<div class="card"><div class="card-header"><div><h2>Cleaning Preview</h2><p>Estimated result after selected operations</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr>{% for column in preview_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>{% for record in preview_records %}<tr>{% for column in preview_columns %}<td>{{ record[column] if record[column] is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+</div>
+</section>
+</form>
+{% endblock %}

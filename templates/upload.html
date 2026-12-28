@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Upload Dataset | DataPulse{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Dataset</p><h1>Upload Dataset</h1><p>Import a CSV or Excel file for analysis.</p></div></div>
+<section class="upload-layout">
+    <form class="card upload-card" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="dropzone" for="dataset-file"><i class="fa-solid fa-cloud-arrow-up"></i><strong>Drop a dataset here</strong><span>or click to browse</span><small>CSV, XLS, XLSX · 25 MB maximum</small><input id="dataset-file" type="file" name="file" accept=".csv,.xls,.xlsx" required></label>
+        <button class="btn btn-primary btn-wide" type="submit">Upload and Analyse</button>
+    </form>
+    <div class="card upload-info"><h2>Upload Guidelines</h2><ul><li>Keep a header row for column names.</li><li>Original files are never modified.</li><li>Uploaded data is stored locally in SQLite and on disk.</li><li>Use CSV or Excel only.</li></ul></div>
+</section>
+{% endblock %}

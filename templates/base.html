@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ session.get('theme', 'light') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}DataPulse{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<aside class="sidebar" id="appSidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark"><i class="fa-solid fa-wave-square"></i></span><span>DataPulse</span></a>
+    <button class="sidebar-close" type="button" aria-label="Close navigation"><i class="fa-solid fa-xmark"></i></button>
+    <nav>
+        <a title="Dashboard" class="{{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a title="Data Explorer" class="{{ 'active' if request.endpoint == 'explorer' }}" href="{{ url_for('explorer', dataset_id=nav_datasets[0].id) if nav_datasets else url_for('upload') }}"><i class="fa-solid fa-table"></i><span>Data Explorer</span></a>
+        <a title="Data Quality" class="{{ 'active' if request.endpoint == 'quality' }}" href="{{ url_for('quality', dataset_id=nav_datasets[0].id) if nav_datasets else url_for('upload') }}"><i class="fa-solid fa-shield-halved"></i><span>Data Quality</span></a>
+        <a title="Data Cleaning" class="{{ 'active' if request.endpoint == 'cleaning' }}" href="{{ url_for('cleaning', dataset_id=nav_datasets[0].id) if nav_datasets else url_for('upload') }}"><i class="fa-solid fa-broom"></i><span>Data Cleaning</span></a>
+        <a title="Anomaly Detection" class="{{ 'active' if request.endpoint == 'anomalies' }}" href="{{ url_for('anomalies', dataset_id=nav_datasets[0].id) if nav_datasets else url_for('upload') }}"><i class="fa-solid fa-chart-line"></i><span>Anomaly Detection</span></a>
+        <a title="Reports" class="{{ 'active' if request.endpoint == 'reports' }}" href="{{ url_for('reports') }}"><i class="fa-solid fa-file-lines"></i><span>Reports</span></a>
+        <a title="Upload Dataset" class="{{ 'active' if request.endpoint == 'upload' }}" href="{{ url_for('upload') }}"><i class="fa-solid fa-cloud-arrow-up"></i><span>Upload Dataset</span></a>
+        <a title="Settings" class="{{ 'active' if request.endpoint == 'settings' }}" href="{{ url_for('settings') }}"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+    </nav>
+</aside>
+<main class="workspace">
+    <header class="topbar">
+        <div class="topbar-leading">
+            <button class="icon-btn menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="appSidebar"><i class="fa-solid fa-bars"></i></button>
+            <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('dashboard') }}">Workspace</a><i class="fa-solid fa-chevron-right"></i><span>{{ {'dashboard':'Dashboard','explorer':'Data Explorer','quality':'Data Quality','cleaning':'Data Cleaning','anomalies':'Anomaly Detection','reports':'Reports','upload':'Upload Dataset','settings':'Settings'}.get(request.endpoint, request.endpoint|replace('_',' ')|title) }}</span></nav>
+        </div>
+        <div class="global-search" role="search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="globalSearch" type="search" role="combobox" aria-label="Search datasets" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSearchResults" placeholder="Search datasets..." autocomplete="off">
+            <kbd>Ctrl K</kbd>
+            <div class="global-search-results" id="globalSearchResults" role="listbox" hidden></div>
+        </div>
+        <div class="topbar-actions">
+            <a class="icon-btn notification-link" href="{{ url_for('reports') }}" aria-label="Activity and reports" title="Activity and reports"><i class="fa-regular fa-bell"></i></a>
+            <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+            <details class="profile-menu">
+                <summary class="avatar" aria-label="Open profile menu">DP</summary>
+                <div class="profile-dropdown"><strong>DataPulse</strong><small>Workspace</small><a href="{{ url_for('settings') }}"><i class="fa-solid fa-gear"></i> Settings</a><a href="{{ url_for('reports') }}"><i class="fa-solid fa-file-lines"></i> Reports</a></div>
+            </details>
+        </div>
+    </header>
+    <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
